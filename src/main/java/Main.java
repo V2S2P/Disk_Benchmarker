@@ -1,26 +1,42 @@
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) throws Exception{
-        if(args.length != 1){
-            System.err.println("Usage: java DiskBenchmarker <path>");
-            System.exit(1);
-        }
-        Path targetPath = Paths.get(args[0]);
+    public static void main(String[] args) throws Exception {
+        Scanner scanner = new Scanner(System.in);
+
+        // Ask for path
+        System.out.print("Enter directory path for test files: ");
+        String pathInput = scanner.nextLine();
+        Path targetPath = Paths.get(pathInput);
         System.out.println("Creating test files in: " + targetPath.toAbsolutePath());
 
+        // Ask for test size
+        System.out.print("Enter size to write in GB: ");
+        double sizeGB = scanner.nextDouble();
+        long testSize = (long) (sizeGB * 1024 * 1024 * 1024); // Convert GB -> bytes
+
         Disk disk = new Disk(targetPath);
-        // Step 1: Create empty test files.
+
         disk.createTestFiles();
 
-        long testSize = 1024L * 1024 * 1024; // 1 GB of data to test
-        long nanos = disk.writeData(disk.getZeroFile(), DataPattern.ZERO,testSize);
-        double seconds = nanos / 1_000_000_000.0;
-        System.out.printf("Zero write speed: %.2f MB/s%n",testSize / (1024.0 * 1024) / seconds);
+        // --- Zero data test ---
+        long nanosZero = disk.writeData(disk.getZeroFile(), DataPattern.ZERO, testSize);
+        double secondsZero = nanosZero / 1_000_000_000.0;
+        System.out.printf("Zero write: %.2f seconds, %.2f MB/s%n",
+                secondsZero, testSize / (1024.0 * 1024) / secondsZero);
+
+        // --- Random data test ---
+        long nanosRandom = disk.writeData(disk.getRandomFile(), DataPattern.RANDOM, testSize);
+        double secondsRandom = nanosRandom / 1_000_000_000.0;
+        System.out.printf("Random write: %.2f seconds, %.2f MB/s%n",
+                secondsRandom, testSize / (1024.0 * 1024) / secondsRandom);
 
         // Step 3: Delete files and clean up directory.
         disk.deleteTestFiles();
+
+        scanner.close();
 
     }
 }

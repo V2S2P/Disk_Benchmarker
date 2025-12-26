@@ -12,7 +12,7 @@ public class Disk {
     private final Path randomFile;
     private final Path zeroFile;
 
-    public Disk(Path basePath){
+    public Disk(Path basePath) {
         this.basePath = basePath;
         this.randomFile = basePath.resolve("random.bin");
         this.zeroFile = basePath.resolve("zero.bin");
@@ -34,7 +34,7 @@ public class Disk {
     public void deleteTestFiles() throws IOException {
         Files.delete(randomFile);
         Files.delete(zeroFile);
-        System.out.println("Deleted empty files " +  randomFile + " and " + zeroFile);
+        System.out.println("Deleted empty files " + randomFile + " and " + zeroFile);
     }
 
     public long writeData(Path file, DataPattern pattern, long testSize) throws IOException {
@@ -44,29 +44,30 @@ public class Disk {
         long written = 0;
         long start = System.nanoTime(); // Records time from an arbitrary point to an endpoint (in nanoseconds)
 
-        try(FileChannel channel = FileChannel.open(
+        try (FileChannel channel = FileChannel.open(
                 file,
                 StandardOpenOption.WRITE,
                 StandardOpenOption.TRUNCATE_EXISTING)) {
-        while (written < testSize) {
-            int bytesToWrite = (int) Math.min(blockSize, testSize - written);
+            while (written < testSize) {
+                int bytesToWrite = (int) Math.min(blockSize, testSize - written);
 
-            if (pattern == DataPattern.RANDOM){
-                ThreadLocalRandom.current().nextBytes(buffer); // Random number generator, placed into our created byte array (buffer)
+                if (pattern == DataPattern.RANDOM) {
+                    ThreadLocalRandom.current().nextBytes(buffer); // Random number generator, placed into our created byte array (buffer)
+                }
+                // Zero pattern needs no action
+                channel.write(ByteBuffer.wrap(buffer, 0, bytesToWrite));
+                written += bytesToWrite;
             }
-            // Zero pattern needs no action
-            channel.write(ByteBuffer.wrap(buffer, 0, bytesToWrite));
-            written += bytesToWrite;
+            channel.force(true); // Ensure data hits disk
         }
-        channel.force(true); // Ensure data hits disk
-    }
         return System.nanoTime() - start; // Takes the time now, and subtracts the start time from it.
     }
 
-    public Path getRandomFile(){
+    public Path getRandomFile() {
         return randomFile;
     }
-    public Path getZeroFile(){
+
+    public Path getZeroFile() {
         return zeroFile;
     }
 }
